@@ -1,0 +1,11 @@
+.env
+secrets/
+data/*.db
+data/out/
+__pycache__/
+.pytest_cache/
+.venv/
+data/applicant.yaml
+data/fact_bank.yaml
+resume/*.tex
+!resume/*.example.tex

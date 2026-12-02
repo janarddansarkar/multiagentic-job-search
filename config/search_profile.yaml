@@ -1,0 +1,58 @@
+# Single source of truth for what the system searches for and how it decides.
+candidate:
+  min_years_experience: 5
+
+titles:
+  generative_ai: [Generative AI Engineer, GenAI Engineer, GenAI Developer, LLM Engineer, LLM Application Engineer, Applied AI Engineer]
+  agentic: [Agentic AI Engineer, AI Agent Engineer, Agent Developer, AI Systems Engineer]
+  rag_search: [RAG Engineer, Retrieval Engineer, Search Relevance Engineer]
+  core_ai_ml: [AI Engineer, Machine Learning Engineer, Applied Scientist]
+  data_science: [Data Scientist, Senior Data Scientist, ML Scientist]
+  client_facing: [Forward Deployed Engineer, AI Solutions Engineer, AI Solutions Architect]
+  stretch: [Generative AI Architect, AI Architect]
+
+exclude_title_words: [Intern, Trainee, Junior, Associate, Graduate]
+# The JD body must mention at least some of these, otherwise a matching title alone is not enough.
+ai_keywords: [LLM, RAG, retrieval, agent, LangGraph, LangChain, vector, embedding, fine-tuning, GenAI, generative]
+
+locations:
+  india_onsite_or_hybrid: [Bangalore, Bengaluru, Guwahati]
+  remote:
+    allowed: true
+    reject_if_restricted_to: [US]       # remote roles limited to US residents are dropped
+  abroad:
+    countries: [DE, NL, CA, SG, AU]     # onsite/hybrid, relocation
+    require_visa_sponsorship: true
+    visa_unclear_policy: flag           # flag in the email instead of dropping
+
+scoring:
+  threshold: 80
+  weights: {skills: 0.40, experience: 0.20, role_fit: 0.25, nice_to_have: 0.15}
+
+resume:
+  one_page_families: [generative_ai, agentic, rag_search, core_ai_ml, client_facing, stretch]
+  two_page_families: [data_science]
+
+approval:
+  timeout_hours: 72
+  poll_minutes: 15
+
+schedule:
+  discovery_time: "08:00"
+  timezone: Asia/Kolkata
+  inbox_monitor_minutes: 60
+
+sources: [greenhouse, lever, adzuna, remotive]
+
+# Where to look. Greenhouse and Lever need company board slugs (the part after boards.greenhouse.io/ or
+# jobs.lever.co/). A wrong slug is logged and skipped. Edit these lists to the companies you care about.
+boards:
+  greenhouse: [anthropic, databricks]
+  lever: []   # add slugs, e.g. [company-slug]
+  remotive:
+    queries: [ai engineer, machine learning, llm]   # Remotive asks for few calls per day
+  adzuna:
+    queries: [generative ai engineer, llm engineer, machine learning engineer, ai agent engineer, data scientist]
+    max_days_old: 2
+# Minimum AI keywords a full JD must mention (default 2).
+ai_keywords_min: 2

@@ -1,0 +1,21 @@
+# Copy to data/fact_bank.yaml and fill in with your real, verified facts.
+# One fact = one thing you can truthfully claim. Keep text short and specific.
+# 'source' is where it happened. 'notes' holds attribution rules the tailor must follow.
+facts:
+  - id: exl-001
+    source: EXL Digital
+    text: "<what you built or did, in one sentence>"
+    skills: [langgraph, rag]
+    notes: "Describe as your own role. Do not describe the work as client work on the resume."
+  - id: costrategix-001
+    source: Costrategix
+    text: "<what you built or did, in one sentence>"
+    skills: [sql, feature-engineering]
+  - id: continental-001
+    source: Continental AG
+    text: "<what you built or did, in one sentence>"
+    skills: [computer-vision, adas]
+  - id: personal-001
+    source: Personal project
+    text: "<what you built, in one sentence>"
+    skills: [rag]

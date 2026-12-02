@@ -1,0 +1,17 @@
+# Copy to data/applicant.yaml. Used to fill application forms. Nothing here is ever invented by the agent.
+first_name: ""
+last_name: ""
+email: ""
+phone: "+91 ..."
+location: "Bangalore, India"
+linkedin: ""        # optional
+github: ""          # optional
+website: ""         # optional
+current_company: "" # optional
+# Standing answers to common required questions. `match` is a regex tried against the field label;
+# the first match wins. Anything required that matches nothing here sends the job back to you (NEEDS_MANUAL).
+answers:
+  - {match: "authori[sz]ed to work", answer: "Yes"}
+  - {match: "require.*sponsorship", answer: "No"}
+  - {match: "notice period", answer: "60 days"}
+  - {match: "how did you hear", answer: "Company website"}

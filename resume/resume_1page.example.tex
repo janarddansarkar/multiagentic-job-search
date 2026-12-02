@@ -1,0 +1,29 @@
+% Copy to resume_1page.tex (and resume_2page.tex) and replace the text with your real resume.
+% The file must be self-contained (no \input of other files). Only %%TAILOR ... %%END regions are rewritten;
+% everything else is left exactly as you wrote it. Kinds: bullets (lines become \item) and paragraph.
+\documentclass[10pt]{article}
+\usepackage[margin=0.6in]{geometry}
+\pagestyle{empty}
+\begin{document}
+\textbf{Your Name} \hfill you@example.com
+
+\section*{Summary}
+%%TAILOR summary paragraph
+Applied AI engineer with experience building LLM and RAG systems.
+%%END
+
+\section*{Experience}
+\textbf{EXL Digital} \hfill 2022--now
+\begin{itemize}
+%%TAILOR exl bullets max=4
+\item Built agentic workflows with LangGraph.
+%%END
+\end{itemize}
+
+\textbf{Costrategix} \hfill 2020--2022
+\begin{itemize}
+%%TAILOR costrategix bullets max=3
+\item Built feature pipelines in SQL.
+%%END
+\end{itemize}
+\end{document}
