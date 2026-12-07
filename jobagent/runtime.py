@@ -10,7 +10,7 @@ from . import db
 from .agents.registry import build_agents
 from .config import load_profile
 from .factbank import load_fact_bank
-from .llm import default_model
+from .llm import default_model, llm_ready
 from .orchestrator import Orchestrator
 from .statuses import Status
 
@@ -24,10 +24,10 @@ def build(profile: dict | None = None, conn=None):
     secret = os.environ.get("APPROVAL_SECRET", "change-me")
     if secret == "change-me":
         print("warning: APPROVAL_SECRET is still the default; set a long random value in .env")
-    bank_path, key = Path("data/fact_bank.yaml"), os.environ.get("GOOGLE_API_KEY")
+    bank_path = Path("data/fact_bank.yaml")
     me = os.environ.get("GMAIL_ADDRESS")
-    if not (bank_path.exists() and key):
-        print("Phase 2 mode: add data/fact_bank.yaml and GOOGLE_API_KEY to also tailor and score.")
+    if not (bank_path.exists() and llm_ready()):
+        print("Phase 2 mode: add data/fact_bank.yaml and a model (GOOGLE_API_KEY, or LLM_PROVIDER=ollama + OLLAMA_MODEL) to also tailor and score.")
         return Orchestrator(conn, build_agents(profile), profile, secret, stop_after=Status.PARSED), "phase2"
     kw = dict(model=default_model(), fact_bank=load_fact_bank(bank_path))
     if not (me and Path("secrets/credentials.json").exists()):

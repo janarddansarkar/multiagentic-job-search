@@ -130,3 +130,29 @@ Every agent is an ADK agent, and everything runs through the ADK `Runner`:
 - `Orchestrator.run()` is the async entry (`Runner` + `InMemorySessionService`); `run_sync()` and `run_discovery()` etc.
   wrap it. Job state lives in SQLite, not in the ADK session.
 - Not wired up: `adk web` / `adk run` (no `root_agent` module), and ADK session persistence.
+
+## Local model (Ollama)
+
+Set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=<name>` in `.env` (or pick it on the setup page, Details step) to run the
+Resume Tailor and Match Scorer on a local model instead of Gemini; no API key is needed. The model must be pulled
+(`ollama pull qwen3:14b`) and `ollama serve` running. Output is constrained to the same JSON schemas, but small models
+make more claim-check failures, so check the diffs. Verified with qwen2.5:3b on a toy schema only.
+
+## Setup page (one place for all inputs)
+
+```bash
+python -m jobagent setup     # opens http://127.0.0.1:8765
+```
+
+1. **Details**: contact info, standing form answers, Gemini key and Gmail address.
+2. **Resume**: upload a PDF, .tex, .txt or .md. It is read locally; contact info, skills, suggested titles and one draft
+   fact per bullet are extracted by rules (no LLM). A text PDF works for keywords, but tailored PDFs still need the LaTeX
+   master with `%%TAILOR` markers.
+3. **Keywords**: edit titles, AI keywords, locations, company boards and the fact bank. Untick any fact that is not true.
+4. **Launch**: writes `config/search_profile.yaml` (old copy kept as `.bak`; YAML comments are not preserved),
+   `data/applicant.yaml`, `data/fact_bank.yaml` and `.env` (mode 600, a random `APPROVAL_SECRET` is generated if still
+   the default), then runs discovery in the background. Dry run is on by default.
+
+It binds to localhost only and refuses other Host/Origin headers. Gmail OAuth (`secrets/credentials.json`) is still a
+manual step. Not verified: a full launch against live job boards and Gemini; the page was exercised with tests and a
+local request only.

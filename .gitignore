@@ -9,3 +9,5 @@ data/applicant.yaml
 data/fact_bank.yaml
 resume/*.tex
 !resume/*.example.tex
+config/*.bak
+resume/uploaded_resume.*

@@ -1,4 +1,5 @@
-"""    python -m jobagent discovery   # search, parse, tailor, score, send approval emails (daily)
+"""    python -m jobagent setup       # open the setup page: details, resume upload, keyword check, launch
+    python -m jobagent discovery   # search, parse, tailor, score, send approval emails (daily)
     python -m jobagent replies     # read APPLY/SKIP replies, apply to approved jobs, close stale approvals (every 15 min)
     python -m jobagent inbox       # check replies from companies you applied to; emails you on interview/assessment (hourly)
 """
@@ -19,6 +20,10 @@ def _summary(events):
 
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "setup":
+        from .setup_app.server import main as setup_main
+
+        return setup_main()
     if cmd not in ("discovery", "replies", "inbox"):
         print(__doc__)
         return 1

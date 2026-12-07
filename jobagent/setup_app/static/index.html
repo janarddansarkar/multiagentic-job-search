@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job agent setup</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1c1c1a;--mut:#6b6b66;--line:#deded8;--acc:#2f5d50;--warn:#a4552a;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#161614;--card:#1f1f1c;--ink:#ecece8;--mut:#9a9a92;--line:#34342f;--acc:#7fc4ae;--warn:#e0a07a;--err:#f2867f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 4px}p.sub,.hint{color:var(--mut);margin:0 0 14px;font-size:13px}
+.steps{display:flex;gap:6px;margin:16px 0}.steps div{flex:1;padding:8px;border-bottom:3px solid var(--line);font-size:13px;color:var(--mut)}
+.steps .on{border-color:var(--acc);color:var(--ink);font-weight:600}.steps .done{border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+input[type=text],input[type=email],input[type=number],input[type=password],textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+button{font:inherit;padding:9px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}button:disabled{opacity:.5;cursor:default}
+.nav{display:flex;justify-content:space-between;margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:13px}
+.chip button{border:0;background:none;padding:0 6px;color:var(--mut);font-size:15px;line-height:1}
+.chips input{border:0;flex:1;min-width:120px;background:none;padding:4px;outline:0;color:var(--ink);font:inherit;font-size:13px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--mut)}.drop.over{border-color:var(--acc)}
+.fact{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}.fact.off{opacity:.45}
+.fact .row{display:flex;gap:8px;align-items:center;margin-bottom:6px}.fact .row input[type=text]{flex:1}
+.msg{padding:8px 12px;border-radius:6px;margin:10px 0;font-size:13px;border:1px solid var(--line)}.msg.err{color:var(--err);border-color:var(--err)}.msg.warn{color:var(--warn);border-color:var(--warn)}.msg.ok{color:var(--acc);border-color:var(--acc)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.check{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:14px}.check input{margin-top:4px}
+.hidden{display:none}
+</style></head><body><main>
+<h1>Job agent setup</h1>
+<p class="sub">Runs only on this machine. Nothing is applied to without your emailed APPLY reply.</p>
+<div class="steps" id="steps"></div>
+<div id="msg"></div>
+
+<section id="s0" class="card">
+  <h2>1. Your details</h2><p class="hint">Used to fill application forms. Upload your resume first (next step) to prefill most of this, or fill it here.</p>
+  <div class="grid">
+    <div><label>First name</label><input type="text" id="first_name"></div>
+    <div><label>Last name</label><input type="text" id="last_name"></div>
+    <div><label>Email</label><input type="email" id="email"></div>
+    <div><label>Phone</label><input type="text" id="phone"></div>
+    <div><label>Location</label><input type="text" id="location" placeholder="Bangalore, India"></div>
+    <div><label>Current company (optional)</label><input type="text" id="current_company"></div>
+    <div><label>LinkedIn</label><input type="text" id="linkedin"></div>
+    <div><label>GitHub</label><input type="text" id="github"></div>
+  </div>
+  <label>Language model for tailoring and scoring</label>
+  <select id="LLM_PROVIDER" onchange="llmUi()"><option value="gemini">Gemini (cloud, needs API key)</option><option value="ollama">Ollama (local, free)</option></select>
+  <div id="ollamaBox" style="display:none"><label>Ollama model <span class="hint" id="k3"></span></label>
+    <input type="text" id="OLLAMA_MODEL" list="ollamaModels" placeholder="e.g. qwen3:14b"><datalist id="ollamaModels"></datalist></div>
+  <div id="geminiBox"><label>Gemini API key <span class="hint" id="k1"></span></label><input type="password" id="GOOGLE_API_KEY" placeholder="leave blank to keep current" autocomplete="off"></div>
+  <label>Gmail address for approval emails <span class="hint" id="k2"></span></label><input type="email" id="GMAIL_ADDRESS" placeholder="leave blank to keep current">
+  <div class="nav"><span></span><button class="pri" onclick="go(1)">Next: resume</button></div>
+</section>
+
+<section id="s1" class="card hidden">
+  <h2>2. Resume</h2><p class="hint">PDF, .tex, .txt or .md, up to 5 MB. Read locally; nothing leaves this machine.</p>
+  <div class="drop" id="drop">Drop your resume here or <input type="file" id="file" accept=".pdf,.tex,.txt,.md"></div>
+  <div id="upinfo"></div>
+  <div class="nav"><button onclick="go(0)">Back</button><button class="pri" onclick="go(2)">Next: verify keywords</button></div>
+</section>
+
+<section id="s2" class="card hidden">
+  <h2>3. Verify what the agent will search for</h2><p class="hint">Everything below was drafted from your resume. Remove what is wrong, add what is missing. Type and press Enter to add.</p>
+  <div id="titles"></div>
+  <label>AI keywords <span class="hint">a job description must mention enough of these to count</span></label><div class="chips" id="ai_keywords"></div>
+  <label>Skip titles containing</label><div class="chips" id="exclude_title_words"></div>
+  <div class="grid">
+    <div><label>Minimum years of experience you have</label><input type="number" id="min_years" min="0"></div>
+    <div><label>Match score needed to email you (0-100)</label><input type="number" id="threshold" min="0" max="100"></div>
+  </div>
+  <h2 style="margin-top:20px">Where</h2>
+  <label>India cities (onsite or hybrid)</label><div class="chips" id="india"></div>
+  <label>Countries abroad (2-letter codes)</label><div class="chips" id="abroad"></div>
+  <div class="check"><input type="checkbox" id="remote"><span>Include remote roles</span></div>
+  <div class="check"><input type="checkbox" id="visa"><span>Abroad roles must offer visa sponsorship</span></div>
+  <h2 style="margin-top:20px">Companies to watch</h2>
+  <label>Greenhouse board slugs <span class="hint">the part after boards.greenhouse.io/</span></label><div class="chips" id="greenhouse"></div>
+  <label>Lever board slugs <span class="hint">the part after jobs.lever.co/</span></label><div class="chips" id="lever"></div>
+  <label>Adzuna search queries</label><div class="chips" id="adzuna_queries"></div>
+  <h2 style="margin-top:20px">Facts the tailor may claim</h2>
+  <p class="hint">Each line from your resume is a fact. The resume tailor may only reword these, and every number it writes must appear in one. Untick anything that is not strictly true, fix wording, and check the skill tags.</p>
+  <div id="facts"></div><button onclick="addFact()">+ Add fact</button>
+  <div class="nav"><button onclick="go(1)">Back</button><button class="pri" onclick="save()">Save and review</button></div>
+</section>
+
+<section id="s3" class="card hidden">
+  <h2>4. Launch</h2>
+  <div id="summary"></div>
+  <div class="check"><input type="checkbox" id="dry" checked><span><b>Dry run</b>: fill application forms and take a screenshot, but never click Submit. Keep this on until you have looked at a few screenshots in <code>data/out/</code>.</span></div>
+  <div class="msg warn hidden" id="drywarn">Dry run is off. Jobs you approve by email WILL be submitted.</div>
+  <p class="hint">The run searches, parses, tailors and scores jobs, then emails you the matches. Applying happens only after you reply APPLY (run <code>python -m jobagent replies</code> every 15 minutes, or schedule it).</p>
+  <button class="pri" id="launch" onclick="launch()">Start job search</button>
+  <pre id="log" class="hidden"></pre><div id="jobs"></div>
+  <div class="nav"><button onclick="go(2)">Back</button><span></span></div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+let cur=0,S={},families={},chipData={},factList=[],answerList=[];
+const STEPS=["Details","Resume","Keywords","Launch"];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function note(t,k="err"){$("msg").innerHTML=t?`<div class="msg ${k}">${esc(t)}</div>`:"";if(t)scrollTo(0,0)}
+async function api(path,opt){const r=await fetch(path,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||j.error||r.statusText);return j}
+function go(n){cur=n;note("");for(let i=0;i<4;i++)$("s"+i).classList.toggle("hidden",i!==n);
+  $("steps").innerHTML=STEPS.map((s,i)=>`<div class="${i===n?"on":i<n?"done":""}">${i+1}. ${s}</div>`).join("");
+  if(n===3)summary()}
+function chips(id,items){chipData[id]=[...new Set(items||[])];const el=$(id);
+  const draw=()=>{el.innerHTML=chipData[id].map((c,i)=>`<span class="chip">${esc(c)}<button title="remove" data-i="${i}">×</button></span>`).join("")+`<input placeholder="add…">`;
+    el.querySelectorAll("button").forEach(b=>b.onclick=()=>{chipData[id].splice(+b.dataset.i,1);draw()});
+    const inp=el.querySelector("input");const add=()=>{inp.value.split(",").map(s=>s.trim()).filter(Boolean).forEach(v=>{if(!chipData[id].some(x=>x.toLowerCase()===v.toLowerCase()))chipData[id].push(v)});if(inp.value){draw()}};
+    inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add();el.querySelector("input").focus()}};inp.onblur=add};draw()}
+function drawTitles(titles){families=titles;$("titles").innerHTML=Object.keys(titles).map(f=>`<label>${esc(f.replace(/_/g," "))} titles</label><div class="chips" id="t_${f}"></div>`).join("");
+  Object.keys(titles).forEach(f=>chips("t_"+f,titles[f]))}
+function addFact(f={id:"",source:"",text:"",skills:[],on:true}){factList.push(f);drawFacts()}
+function drawFacts(){factList.forEach(f=>{if(f.on===undefined)f.on=true});
+  $("facts").innerHTML=factList.map((f,i)=>`<div class="fact ${f.on?"":"off"}"><div class="row"><input type="checkbox" ${f.on?"checked":""} onchange="factList[${i}].on=this.checked;drawFacts()" title="include"><input type="text" value="${esc(f.source)}" placeholder="Company / project" oninput="factList[${i}].source=this.value"><button onclick="factList.splice(${i},1);drawFacts()">×</button></div><textarea rows="2" oninput="factList[${i}].text=this.value">${esc(f.text)}</textarea><input type="text" value="${esc((f.skills||[]).join(', '))}" placeholder="skill tags, comma separated" oninput="factList[${i}].skills=this.value.split(',').map(s=>s.trim()).filter(Boolean)"></div>`).join("")}
+function llmUi(){const o=$("LLM_PROVIDER").value==="ollama";$("ollamaBox").style.display=o?"":"none";$("geminiBox").style.display=o?"none":""}
+function fill(a){for(const k of ["first_name","last_name","email","phone","location","current_company","linkedin","github"])if(a[k]&&!$(k).value)$(k).value=a[k]}
+async function init(){S=await api("/api/state");const a=S.applicant||{};fill(a);
+  const ok=h=>h?"(already set)":"(not set)";$("k1").textContent=ok(S.env.GOOGLE_API_KEY);$("k2").textContent=ok(S.env.GMAIL_ADDRESS);
+  $("LLM_PROVIDER").value=S.llm.provider;$("OLLAMA_MODEL").value=S.llm.ollama_model;
+  $("ollamaModels").innerHTML=S.llm.ollama_models.map(m=>`<option value="${esc(m)}">`).join("");
+  $("k3").textContent=S.llm.ollama_models.length?"(found "+S.llm.ollama_models.length+" installed)":"(Ollama not reachable at the default address; type a model name)";llmUi();
+  answerList=(a.answers||[]).map(x=>({...x}));
+  const p=S.profile;drawTitles(p.titles);
+  for(const k of ["ai_keywords","exclude_title_words","india","abroad","greenhouse","lever","adzuna_queries"])chips(k,p[k]);
+  $("min_years").value=p.min_years;$("threshold").value=p.threshold;$("remote").checked=p.remote;$("visa").checked=p.visa;
+  factList=(S.facts||[]).map(f=>({...f,on:true}));drawFacts();
+  if(S.resume_files.length)$("upinfo").innerHTML=`<div class="msg ok">Already on disk: ${S.resume_files.map(esc).join(", ")}. Upload again to refresh keywords.</div>`;go(0)}
+async function upload(file){if(!file)return;$("upinfo").innerHTML=`<div class="msg">Reading ${esc(file.name)}…</div>`;
+  const fd=new FormData();fd.append("file",file);
+  try{const r=await api("/api/resume",{method:"POST",body:fd});
+    fill(r.contact);if(r.years&&!+$("min_years").value)$("min_years").value=Math.max(0,r.years-1);
+    for(const f of Object.keys(families))if(r.titles[f])chips("t_"+f,[...chipData["t_"+f],...r.titles[f]]);
+    chips("ai_keywords",[...chipData.ai_keywords,...r.ai_keywords]);
+    if(r.facts.length)factList=r.facts.map(f=>({...f,on:true}));drawFacts();
+    let h=`<div class="msg ok">Read ${r.chars.toLocaleString()} characters. Found ${r.skills.length} skills and ${r.facts.length} achievement lines. Saved as ${esc(r.saved_as)}.</div>`;
+    if(!r.facts.length)h+=`<div class="msg warn">No bullet lines found, so no facts were drafted. Add facts by hand on the keywords step; without a fact bank the agent only searches and parses.</div>`;
+    if(file.name.toLowerCase().endsWith(".tex")&&!r.has_tailor_markers)h+=`<div class="msg warn">This .tex has no %%TAILOR markers, so the tailor has nothing it may rewrite. See README, Phase 3.</div>`;
+    if(!file.name.toLowerCase().endsWith(".tex"))h+=`<div class="msg warn">Keywords and facts come from this file, but tailored PDFs need a LaTeX master (resume/resume_1page.tex with %%TAILOR markers). Until then scoring works and tailoring does not.</div>`;
+    h+=`<p class="hint">Detected skills: ${r.skills.map(esc).join(", ")||"none"}</p>`;$("upinfo").innerHTML=h
+  }catch(e){$("upinfo").innerHTML=`<div class="msg err">${esc(e.message)}</div>`}}
+$("file").onchange=e=>upload(e.target.files[0]);
+$("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("over")};$("drop").ondragleave=()=>$("drop").classList.remove("over");
+$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("over");upload(e.dataTransfer.files[0])};
+function payload(){const g=k=>$(k).value.trim();const titles={};Object.keys(families).forEach(f=>titles[f]=chipData["t_"+f]);
+  return{applicant:{...S.applicant,...Object.fromEntries(["first_name","last_name","email","phone","location","current_company","linkedin","github"].map(k=>[k,g(k)])),answers:answerList},
+    profile:{titles,ai_keywords:chipData.ai_keywords,exclude_title_words:chipData.exclude_title_words,min_years:g("min_years"),threshold:g("threshold"),
+      india:chipData.india,abroad:chipData.abroad,remote:$("remote").checked,visa:$("visa").checked,greenhouse:chipData.greenhouse,lever:chipData.lever,adzuna_queries:chipData.adzuna_queries},
+    facts:factList.filter(f=>f.on).map(({on,...f})=>f),env:{GOOGLE_API_KEY:g("GOOGLE_API_KEY"),GMAIL_ADDRESS:g("GMAIL_ADDRESS"),LLM_PROVIDER:g("LLM_PROVIDER"),OLLAMA_MODEL:g("OLLAMA_MODEL")}}}
+let saved=null;
+async function save(){try{saved=await api("/api/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload())});S=await api("/api/state");go(3)}catch(e){note(e.message)}}
+function summary(){if(!saved){$("summary").innerHTML="";return}const e=S.env;
+  $("summary").innerHTML=`<div class="msg ok">Saved: ${saved.titles} job titles, ${saved.facts} facts.</div><table>
+  <tr><td>Model</td><td>${S.llm.provider==="ollama"?(S.llm.ollama_model?"Ollama: "+esc(S.llm.ollama_model):"<b>no Ollama model chosen</b>: only search and parse will run"):(e.GOOGLE_API_KEY?"Gemini key set":"<b>missing Gemini key</b>: only search and parse will run")}</td></tr>
+  <tr><td>Gmail address</td><td>${e.GMAIL_ADDRESS?"set":"<b>missing</b>: no approval emails"}</td></tr>
+  <tr><td>Gmail credentials</td><td>needs <code>secrets/credentials.json</code> (README, Gmail section)</td></tr></table>`}
+$("dry").onchange=()=>$("drywarn").classList.toggle("hidden",$("dry").checked);
+async function launch(){if(!saved){note("Save your keywords first (step 3).");return}
+  if(!$("dry").checked&&!confirm("Dry run is off. Approved applications will really be submitted. Continue?"))return;
+  try{await api("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dry_run:$("dry").checked})});$("launch").disabled=true;$("log").classList.remove("hidden");poll()}catch(e){note(e.message)}}
+async function poll(){const r=await api("/api/run");$("log").textContent=(r.log.join("\n")||"Starting…")+(r.error?"\nERROR: "+r.error:"");
+  if(r.running){setTimeout(poll,2000);return}$("launch").disabled=false;
+  if(r.error)note(r.error);
+  if(r.jobs.length)$("jobs").innerHTML=`<h2 style="margin-top:16px">Matches waiting for you</h2><table><tr><th>Score</th><th>Role</th><th>Status</th></tr>`+r.jobs.map(j=>`<tr><td>${j.score??"-"}</td><td>${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>`:esc(j.title)} @ ${esc(j.company)}</td><td>${esc(j.status)}</td></tr>`).join("")+"</table>";
+  else if(!r.error)$("jobs").innerHTML=`<p class="hint">No jobs reached the match threshold this run.</p>`}
+init().catch(e=>note(e.message));
+</script></main></body></html>
