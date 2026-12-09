@@ -12,6 +12,7 @@ from .job_search.sources import http_get_json
 from .match_scorer import MatchScorer, MatchScorerAgent
 from .notifier import AlertAgent, Notifier, NotifierAgent, ReplyPollerAgent
 from .resume_tailor import ResumeTailor, ResumeTailorAgent
+from .resume_tailor.pdf_resume import PdfResume
 
 # agent name -> (impl method, description)
 LEGACY = {"job_search": "search", "jd_parser": "parse", "resume_tailor": "tailor", "match_scorer": "score",
@@ -25,14 +26,17 @@ def wrap_impl(impl) -> dict:
 
 def build_agents(profile: dict, *, model=None, fact_bank=None, mailbox=None, my_address=None, applicant=None,
                  driver_factory=None, fetch=None, env=None, resume_dir="resume", out_dir="data/out",
-                 compile_fn=None) -> dict:
+                 compile_fn=None, resume_pdf=None) -> dict:
     agents = {
         "job_search": JobSearchAgent(JobSearcher(profile, fetch or http_get_json, env)),
         "jd_parser": JDParserAgent(JDParser(profile)),
     }
     if model is not None and fact_bank is not None:
         kw = {"compile_fn": compile_fn} if compile_fn else {}
-        agents["resume_tailor"] = ResumeTailorAgent(ResumeTailor(profile, fact_bank, resume_dir, out_dir, **kw), model)
+        if resume_pdf:  # PDF-as-is mode: skip tailoring, attach the uploaded PDF to every application
+            agents["resume_tailor"] = CodeAgent(name="resume_tailor", impl=PdfResume(resume_pdf), method="tailor")
+        else:
+            agents["resume_tailor"] = ResumeTailorAgent(ResumeTailor(profile, fact_bank, resume_dir, out_dir, **kw), model)
         agents["match_scorer"] = MatchScorerAgent(MatchScorer(profile, fact_bank), model)
     if mailbox is not None:
         notifier = Notifier(mailbox, my_address)

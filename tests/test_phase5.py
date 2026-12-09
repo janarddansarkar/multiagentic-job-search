@@ -186,9 +186,11 @@ def test_monitor_short_company_name_never_matches():
 
 
 # ---- end to end: approve -> apply (dry run and live) -> interview alert ----
-def build(tmp_path, resume_dir, driver, dry_run):
+def build(tmp_path, resume_dir, driver, dry_run, auto=0, cap=30):
     from jobagent.config import load_profile
-    profile = {**load_profile(), "sources": ["greenhouse"], "boards": {"greenhouse": ["acme"]}}
+    base = load_profile()
+    profile = {**base, "sources": ["greenhouse"], "boards": {"greenhouse": ["acme"]},
+               "approval": {**base["approval"], "auto_apply_threshold": auto, "max_applies_per_day": cap}}
     mb = FakeMailbox()
     llm = lambda s, p: good_answer() if "tailor a resume" in s else {"score": 95, "reason": "ok"}  # noqa: E731
     agents = build_agents(profile, model=llm_model(llm), fact_bank=RICH, mailbox=mb, my_address=ME,
@@ -224,3 +226,49 @@ def test_end_to_end_dry_run_then_live(tmp_path, resume_dir, monkeypatch):
             assert db.get_status(conn, job_id) == Status.RESPONDED
             # the alerter agent emailed you as part of the same run
             assert mb.sent[-1]["subject"].startswith("[JobAgent] ALERT interview")
+
+
+def test_pdf_as_is_mode_uses_uploaded_pdf_untailored(tmp_path):
+    from jobagent.agents.resume_tailor.pdf_resume import PdfResume
+
+    pdf = tmp_path / "me.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    out = PdfResume(pdf).tailor({"id": "j1"}, {})
+    assert out["pdf_path"] == str(pdf) and out["diff_path"] is None and out["claims"] == []
+    with pytest.raises(FileNotFoundError):
+        PdfResume(tmp_path / "missing.pdf").tailor({"id": "j1"}, {})
+
+
+def _auto_run(tmp_path, resume_dir, monkeypatch, dry_run, auto, cap=30):
+    import re
+    from jobagent.agents.applier import applier as applier_mod
+    monkeypatch.setitem(applier_mod.ATS_HOSTS, "greenhouse", re.compile(r"gh\.example"))
+    d = FakeDriver(GOOD_FIELDS)
+    conn, mb, agents, orch = build(tmp_path, resume_dir, d, dry_run, auto=auto, cap=cap)
+    orch.run_discovery()
+    return conn, mb, d
+
+
+def test_auto_apply_above_threshold_needs_no_reply(tmp_path, resume_dir, monkeypatch):
+    conn, mb, d = _auto_run(tmp_path, resume_dir, monkeypatch, dry_run=False, auto=75)
+    assert db.jobs_with_status(conn, Status.APPLIED) and ("submit",) in d.log
+    assert mb.sent == []  # no approval email: it applied on its own
+
+
+def test_below_auto_threshold_still_asks_you(tmp_path, resume_dir, monkeypatch):
+    conn, mb, d = _auto_run(tmp_path, resume_dir, monkeypatch, dry_run=False, auto=99)  # score is 95
+    assert db.jobs_with_status(conn, Status.AWAITING_APPROVAL) and len(mb.sent) == 1 and ("submit",) not in d.log
+
+
+def test_daily_cap_stops_auto_apply(tmp_path, resume_dir, monkeypatch):
+    conn, mb, d = _auto_run(tmp_path, resume_dir, monkeypatch, dry_run=False, auto=75, cap=0)
+    assert not db.jobs_with_status(conn, Status.APPLIED) and ("submit",) not in d.log
+    assert db.jobs_with_status(conn, Status.AWAITING_APPROVAL)  # falls back to asking you
+
+
+def test_daily_report_lists_applied_jobs_with_match_percent(tmp_path, resume_dir, monkeypatch):
+    from jobagent.report import build_report, day_start_utc
+    conn, mb, d = _auto_run(tmp_path, resume_dir, monkeypatch, dry_run=False, auto=75)
+    subject, body = build_report(conn, day_start_utc())
+    assert subject == "[JobAgent] Daily summary: 1 applied"
+    assert "APPLIED (match %):" in body and "87%" in body

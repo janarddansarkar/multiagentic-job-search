@@ -1,58 +1,118 @@
-# Single source of truth for what the system searches for and how it decides.
+# Written by `python -m jobagent setup`. Previous copy: search_profile.yaml.bak
 candidate:
   min_years_experience: 5
-
 titles:
-  generative_ai: [Generative AI Engineer, GenAI Engineer, GenAI Developer, LLM Engineer, LLM Application Engineer, Applied AI Engineer]
-  agentic: [Agentic AI Engineer, AI Agent Engineer, Agent Developer, AI Systems Engineer]
-  rag_search: [RAG Engineer, Retrieval Engineer, Search Relevance Engineer]
-  core_ai_ml: [AI Engineer, Machine Learning Engineer, Applied Scientist]
-  data_science: [Data Scientist, Senior Data Scientist, ML Scientist]
-  client_facing: [Forward Deployed Engineer, AI Solutions Engineer, AI Solutions Architect]
-  stretch: [Generative AI Architect, AI Architect]
-
-exclude_title_words: [Intern, Trainee, Junior, Associate, Graduate]
-# The JD body must mention at least some of these, otherwise a matching title alone is not enough.
-ai_keywords: [LLM, RAG, retrieval, agent, LangGraph, LangChain, vector, embedding, fine-tuning, GenAI, generative]
-
+  generative_ai:
+  - Generative AI Engineer
+  - GenAI Engineer
+  - GenAI Developer
+  - LLM Engineer
+  - LLM Application Engineer
+  - Applied AI Engineer
+  agentic:
+  - Agentic AI Engineer
+  - AI Agent Engineer
+  - Agent Developer
+  - AI Systems Engineer
+  rag_search:
+  - RAG Engineer
+  - Retrieval Engineer
+  - Search Relevance Engineer
+  core_ai_ml:
+  - AI Engineer
+  - Machine Learning Engineer
+  - Applied Scientist
+  data_science:
+  - Data Scientist
+  - Senior Data Scientist
+  - ML Scientist
+  client_facing:
+  - Forward Deployed Engineer
+  - AI Solutions Engineer
+  - AI Solutions Architect
+  stretch:
+  - Generative AI Architect
+  - AI Architect
+exclude_title_words:
+- Intern
+- Trainee
+- Junior
+- Associate
+- Graduate
+ai_keywords:
+- LLM
+- RAG
+- retrieval
+- agent
+- LangGraph
+- LangChain
+- vector
+- embedding
+- fine-tuning
+- GenAI
+- generative
 locations:
-  india_onsite_or_hybrid: [Bangalore, Bengaluru, Guwahati]
+  india_onsite_or_hybrid:
+  - Bangalore
+  - Bengaluru
   remote:
     allowed: true
-    reject_if_restricted_to: [US]       # remote roles limited to US residents are dropped
+    reject_if_restricted_to:
+    - US
   abroad:
-    countries: [DE, NL, CA, SG, AU]     # onsite/hybrid, relocation
+    countries: []
     require_visa_sponsorship: true
-    visa_unclear_policy: flag           # flag in the email instead of dropping
-
+    visa_unclear_policy: flag
 scoring:
-  threshold: 80
-  weights: {skills: 0.40, experience: 0.20, role_fit: 0.25, nice_to_have: 0.15}
-
+  threshold: 60.0
+  weights:
+    skills: 0.4
+    experience: 0.2
+    role_fit: 0.25
+    nice_to_have: 0.15
 resume:
-  one_page_families: [generative_ai, agentic, rag_search, core_ai_ml, client_facing, stretch]
-  two_page_families: [data_science]
-
+  one_page_families:
+  - generative_ai
+  - agentic
+  - rag_search
+  - core_ai_ml
+  - client_facing
+  - stretch
+  two_page_families:
+  - data_science
+# digest: email me the list of matching jobs and I apply myself. approval: ask APPLY/SKIP per job, then the agent applies.
+delivery: digest
 approval:
+  auto_apply_threshold: 0      # score >= this and no flags: apply without waiting for your reply (0 turns auto-apply off)
+  max_applies_per_day: 30       # hard cap on real submissions per day
   timeout_hours: 72
   poll_minutes: 15
-
 schedule:
-  discovery_time: "08:00"
+  discovery_time: 08:00
+  report_time: '20:00'          # daily summary email
   timezone: Asia/Kolkata
   inbox_monitor_minutes: 60
-
-sources: [greenhouse, lever, adzuna, remotive]
-
-# Where to look. Greenhouse and Lever need company board slugs (the part after boards.greenhouse.io/ or
-# jobs.lever.co/). A wrong slug is logged and skipped. Edit these lists to the companies you care about.
+sources:
+- greenhouse
+- lever
+- adzuna
+- remotive
 boards:
-  greenhouse: [anthropic, databricks]
-  lever: []   # add slugs, e.g. [company-slug]
+  greenhouse:
+  - anthropic
+  - databricks
+  lever: []
   remotive:
-    queries: [ai engineer, machine learning, llm]   # Remotive asks for few calls per day
+    queries:
+    - ai engineer
+    - machine learning
+    - llm
   adzuna:
-    queries: [generative ai engineer, llm engineer, machine learning engineer, ai agent engineer, data scientist]
+    queries:
+    - generative ai engineer
+    - llm engineer
+    - machine learning engineer
+    - ai agent engineer
+    - data scientist
     max_days_old: 2
-# Minimum AI keywords a full JD must mention (default 2).
 ai_keywords_min: 2

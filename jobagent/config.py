@@ -21,6 +21,12 @@ def validate_profile(p: dict) -> None:
     sc = p["scoring"]
     if not 0 <= sc["threshold"] <= 100:
         raise ConfigError("scoring.threshold must be between 0 and 100")
+    ap = p["approval"]
+    auto = ap.get("auto_apply_threshold", 0)
+    if auto and not sc["threshold"] <= auto <= 100:
+        raise ConfigError("approval.auto_apply_threshold must be 0 (off) or between scoring.threshold and 100")
+    if ap.get("max_applies_per_day", 30) < 0:
+        raise ConfigError("approval.max_applies_per_day must be >= 0")
     total = sum(sc["weights"].values())
     if abs(total - 1.0) > 1e-6:
         raise ConfigError(f"scoring.weights must sum to 1.0, got {total}")

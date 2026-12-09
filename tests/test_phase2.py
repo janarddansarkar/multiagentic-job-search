@@ -12,6 +12,12 @@ from jobagent.statuses import Status
 from jobagent.text import clean_html
 
 P = load_profile()
+# Pin the locations so tests don't depend on whatever targets the user has set in config/search_profile.yaml.
+P["locations"] = {
+    "india_onsite_or_hybrid": ["Bangalore", "Bengaluru", "Guwahati"],
+    "remote": {"allowed": True, "reject_if_restricted_to": ["US"]},
+    "abroad": {"countries": ["DE", "NL", "CA", "SG", "AU"], "require_visa_sponsorship": True, "visa_unclear_policy": "flag"},
+}
 AI_JD = ("We build LLM applications. You will design RAG pipelines and agent workflows with LangGraph, "
          "Python and vector databases. " * 6)
 

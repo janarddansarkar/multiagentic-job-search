@@ -26,6 +26,7 @@ FIELDS_JS = r"""
     const t = (e.type || e.tagName).toLowerCase();
     if (['hidden', 'submit', 'button', 'image', 'reset', 'search'].includes(t)) continue;
     if (t !== 'file' && !vis(e)) continue;
+    if (e.getAttribute('aria-hidden') === 'true' && e.tabIndex < 0) continue;  // react-select's shadow "required" input
     const label = labelOf(e);
     const required = e.required || e.getAttribute('aria-required') === 'true' || /\*|\(required\)/i.test(label);
     const mark = 'ja' + (n++); e.setAttribute('data-ja', mark);
@@ -38,7 +39,7 @@ FIELDS_JS = r"""
       continue;
     }
     const f = {sel: '[data-ja="' + mark + '"]', label, required,
-               type: t === 'file' ? 'file' : t === 'checkbox' ? 'checkbox' : e.tagName.toLowerCase() === 'select' ? 'select'
+               type: t === 'file' ? 'file' : t === 'checkbox' ? 'checkbox' : e.getAttribute('role') === 'combobox' ? 'combobox' : e.tagName.toLowerCase() === 'select' ? 'select'
                      : e.tagName.toLowerCase() === 'textarea' ? 'textarea' : 'text', options: [], choices: []};
     if (f.type === 'select') f.options = Array.from(e.options).map(o => txt(o)).filter(o => o && !/^select|^choose|^--/i.test(o));
     out.push(f);
@@ -74,7 +75,28 @@ class PlaywrightDriver:
         return bool(self.page.evaluate(CAPTCHA_JS))
 
     def fill(self, f, value):
+        if f["type"] == "combobox":
+            return self._pick_combobox(f, value)
         self.page.fill(f["sel"], value)
+
+    def _pick_combobox(self, f, value):
+        """React-select style dropdown (Greenhouse): open, type to filter, click the matching option, verify it stuck."""
+        box = self.page.locator(f["sel"])
+        box.click()
+        box.fill(value)
+        opts = self.page.get_by_role("option")
+        opts.first.wait_for(timeout=5000)
+        texts = [t.strip() for t in opts.all_inner_texts()]
+        low = value.strip().lower()
+        idx = next((i for i, t in enumerate(texts) if t.lower() == low),
+                   next((i for i, t in enumerate(texts) if t.lower().startswith(low)), None))
+        if idx is None:
+            raise RuntimeError(f"no dropdown option matches {value!r}; options: {texts[:8]}")
+        opts.nth(idx).click()
+        shown = self.page.locator(f["sel"]).evaluate(
+            "e => (e.closest('.select-shell, .select__control')||e.parentElement).innerText")
+        if texts[idx].lower() not in shown.lower():
+            raise RuntimeError(f"dropdown did not keep {texts[idx]!r}")
 
     def choose(self, f, option):
         if f["type"] == "radio":

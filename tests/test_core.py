@@ -28,7 +28,7 @@ def by_title(conn, title):
 # ---- config ----
 def test_profile_loads_and_maps_resume_base():
     p = load_profile()
-    assert p["scoring"]["threshold"] == 80
+    assert 0 < p["scoring"]["threshold"] <= 100  # user-tunable, so only check it is sane
     assert resume_base_for(p, "data_science") == "two_page"
     assert resume_base_for(p, "agentic") == "one_page"
 

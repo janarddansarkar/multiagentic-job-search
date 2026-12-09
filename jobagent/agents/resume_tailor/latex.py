@@ -37,7 +37,12 @@ def parse_blocks(tex: str) -> list[Block]:
 
 def render_block(block: Block, texts: list[str]) -> str:
     marker = f"%%TAILOR {block.id} {block.kind}" + (f" max={block.max_items}" if block.max_items != 99 else "")
-    body = "\n".join(r"\item " + escape(t) for t in texts) if block.kind == "bullets" else escape(" ".join(texts))
+    if block.kind == "bullets":
+        # keep the master's own bullet macro (for example \resumeBullet{...}) so the layout is unchanged
+        wrap = (lambda t: r"\resumeBullet{" + escape(t) + "}") if r"\resumeBullet{" in block.content else (lambda t: r"\item " + escape(t))
+        body = "\n".join(wrap(t) for t in texts)
+    else:
+        body = escape(" ".join(texts))
     return f"{marker}\n{body}\n%%END"
 
 

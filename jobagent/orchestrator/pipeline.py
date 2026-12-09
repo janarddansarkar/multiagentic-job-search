@@ -237,12 +237,29 @@ class Orchestrator(BaseAgent):
             return True
         return False
 
+    def _auto_ok(self, job_id, score) -> bool:
+        """Auto-apply only for a strong match with no open flags, a working Applier, and room under the daily cap."""
+        ap = self.profile["approval"]
+        auto = ap.get("auto_apply_threshold", 0)
+        if not auto or score["total"] < auto or "applier" not in self.agents:
+            return False
+        if (db.get_parsed(self.conn, job_id) or {}).get("flags"):
+            return False  # something needs your eyes (for example unclear visa policy): ask first
+        tz = dt.timezone(dt.timedelta(hours=5, minutes=30)) if self.profile.get("schedule", {}).get("timezone") == "Asia/Kolkata" else dt.timezone.utc
+        midnight = dt.datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)
+        return db.count_submitted_since(self.conn, midnight.isoformat(timespec="seconds")) < ap.get("max_applies_per_day", 30)
+
     async def _step_scored(self, ctx, job_id):
         score = db.get_score(self.conn, job_id)
         if self._low_match(job_id):
             return
         token = make_token(job_id, self.secret)
         db.create_approval(self.conn, job_id, token)
+        if self._auto_ok(job_id, score):
+            db.record_decision(self.conn, job_id, "APPLY")
+            self._move(job_id, Status.AWAITING_APPROVAL, "Orchestrator", f"auto-approved: score {score['total']:.0f}")
+            self._move(job_id, Status.APPROVED, "Orchestrator", "auto-approved, no reply needed")
+            return
         args = [self._job(job_id), score, db.get_resume(self.conn, job_id), db.get_parsed(self.conn, job_id), token]
         async for ev in self._invoke(ctx, "notifier", args, []):
             yield ev

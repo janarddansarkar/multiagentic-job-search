@@ -209,3 +209,9 @@ def record_mail_event(conn, job_id: str, gmail_id: str, label: str, summary: str
     )
     conn.commit()
     return cur.rowcount == 1
+
+
+def count_submitted_since(conn, since_iso: str) -> int:
+    """Real (non-dry-run) submissions at or after since_iso. Used for the daily cap."""
+    return conn.execute("SELECT COUNT(*) FROM applications WHERE outcome='APPLIED' AND dry_run=0 AND created_at>=?",
+                        (since_iso,)).fetchone()[0]

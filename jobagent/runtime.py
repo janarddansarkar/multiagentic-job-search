@@ -26,10 +26,21 @@ def build(profile: dict | None = None, conn=None):
         print("warning: APPROVAL_SECRET is still the default; set a long random value in .env")
     bank_path = Path("data/fact_bank.yaml")
     me = os.environ.get("GMAIL_ADDRESS")
+    digest = profile.get("delivery", "approval") == "digest"
     if not (bank_path.exists() and llm_ready()):
         print("Phase 2 mode: add data/fact_bank.yaml and a model (GOOGLE_API_KEY, or LLM_PROVIDER=ollama + OLLAMA_MODEL) to also tailor and score.")
         return Orchestrator(conn, build_agents(profile), profile, secret, stop_after=Status.PARSED), "phase2"
     kw = dict(model=default_model(), fact_bank=load_fact_bank(bank_path))
+    if digest:  # search, tailor, score, then email you the list. No approvals, no applying.
+        if not Path("resume/resume_1page.tex").exists() and Path("resume/uploaded_resume.pdf").exists():
+            print("PDF-as-is mode: no resume/resume_1page.tex, so your uploaded PDF is attached untailored.")
+            kw["resume_pdf"] = "resume/uploaded_resume.pdf"
+        print("Digest mode: jobs above the threshold are emailed to you as a list; nothing is applied automatically.")
+        return Orchestrator(conn, build_agents(profile, **kw), profile, secret, stop_after=Status.SCORED), "digest"
+    uploaded = Path("resume/uploaded_resume.pdf")
+    if not Path("resume/resume_1page.tex").exists() and uploaded.exists():
+        print("PDF-as-is mode: no resume/resume_1page.tex, so your uploaded PDF is attached to every application, untailored.")
+        kw["resume_pdf"] = str(uploaded)
     if not (me and Path("secrets/credentials.json").exists()):
         print("Phase 3 mode: add GMAIL_ADDRESS and secrets/credentials.json to send approval emails.")
         return Orchestrator(conn, build_agents(profile, **kw), profile, secret, stop_after=Status.SCORED), "phase3"

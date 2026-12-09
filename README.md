@@ -156,3 +156,21 @@ python -m jobagent setup     # opens http://127.0.0.1:8765
 It binds to localhost only and refuses other Host/Origin headers. Gmail OAuth (`secrets/credentials.json`) is still a
 manual step. Not verified: a full launch against live job boards and Gemini; the page was exercised with tests and a
 local request only.
+
+## Auto-apply and the daily summary
+
+- `approval.auto_apply_threshold` (default 75): a job scoring at least this, with no flags from the JD parser, is applied
+  to without waiting for your reply. Jobs between `scoring.threshold` (60) and this still email you for APPLY/SKIP.
+  Set it to 0 to always ask. `approval.max_applies_per_day` (30) is a hard cap on real submissions per day (IST).
+- Nothing is actually submitted while `DRY_RUN=true` (the default). Set `DRY_RUN=false` in `.env` when you trust it.
+- `python -m jobagent report` emails you the day's summary: jobs applied with match %, anything that needs you, and
+  jobs still waiting for your reply.
+
+Suggested crontab (`crontab -e`; adjust the path, times are your Mac's local time):
+
+```
+0  8 * * *    cd /path/to/job-multiagent && .venv/bin/python -m jobagent discovery
+*/15 * * * *  cd /path/to/job-multiagent && .venv/bin/python -m jobagent replies
+0  * * * *    cd /path/to/job-multiagent && .venv/bin/python -m jobagent inbox
+0 20 * * *    cd /path/to/job-multiagent && .venv/bin/python -m jobagent report
+```
