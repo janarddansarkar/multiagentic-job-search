@@ -208,3 +208,11 @@ def test_resume_pending_continues_phase2_parked_jobs(tmp_path, resume_dir):
                           resume_dir=resume_dir, out_dir=tmp_path / "out", compile_fn=fake_compile)
     Orchestrator(conn, agents, profile, "s", stop_after=Status.SCORED).resume_pending()
     assert len(db.jobs_with_status(conn, Status.SCORED)) == 1
+
+
+def test_scorer_counts_synonyms_but_not_missing_skills():
+    from jobagent.agents.match_scorer.scorer import MatchScorer
+    bank = {"a": {"id": "a", "source": "x", "text": "Built agentic RAG systems with Generative AI and ChromaDB", "skills": []}}
+    ms = MatchScorer(P, bank)
+    assert all(ms._has(s) for s in ("llm", "agents", "vector database", "rag"))
+    assert not ms._has("go") and not ms._has("kubernetes")

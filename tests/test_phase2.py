@@ -132,3 +132,11 @@ def test_end_to_end_discovery_parks_jobs_at_parsed():
 
 def test_stop_after_does_not_change_default_pipeline():
     assert Orchestrator(db.connect(":memory:"), None, P, "s").stop_after is None
+
+
+def test_remote_restricted_to_other_regions_is_rejected_but_india_friendly_is_kept():
+    cfg = load_profile()
+    for loc, kind in (("Remote - Canada", "rejected"), ("Remote, EMEA", "rejected"), ("Remote - India", "remote"),
+                      ("Remote (APAC)", "remote"), ("Remote", "remote"), ("Remote - Austin; Remote - Dallas", "rejected"),
+                      ("Remote - The Netherlands", "rejected"), ("Remote - Bangalore", "remote")):
+        assert classify_location({"location": loc}, cfg)[0] == kind, loc

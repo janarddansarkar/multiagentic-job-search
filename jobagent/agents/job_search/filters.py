@@ -19,7 +19,8 @@ REMOTE = re.compile(r"remote|work from home|anywhere|worldwide", re.IGNORECASE)
 
 
 def _mentions(text: str, code: str) -> bool:
-    return any(re.search(p, text, re.IGNORECASE) for p in COUNTRY_TOKENS.get(code, []))
+    patterns = COUNTRY_TOKENS.get(code) or [r"\b" + re.escape(code) + r"\b"]  # unknown names match as plain words
+    return any(re.search(p, text, re.IGNORECASE) for p in patterns)
 
 
 def classify_family(title: str, profile: dict) -> str | None:
@@ -53,8 +54,12 @@ def classify_location(job: dict, profile: dict) -> tuple[str, str | None, str | 
     remote_reason = None
     if job.get("remote") or REMOTE.search(text):
         restricted = [c for c in cfg["remote"]["reject_if_restricted_to"] if _mentions(text, c)]
+        named = re.sub(r"remote|hybrid|work from home|\bwfh\b|[^\w]+", " ", text, flags=re.IGNORECASE).strip()
+        india_city = any(c.lower() in text.lower() for c in cfg["india_onsite_or_hybrid"])
         if restricted and not OPEN_REMOTE.search(text):
             remote_reason = f"remote restricted to {'/'.join(restricted)} residents"
+        elif named and not OPEN_REMOTE.search(text) and not india_city:
+            remote_reason = f"remote tied to a place outside India: {text.strip()}"  # e.g. "Remote - Austin"
         elif cfg["remote"]["allowed"]:
             return "remote", None, None
         else:

@@ -57,8 +57,23 @@ locations:
   - Bengaluru
   remote:
     allowed: true
-    reject_if_restricted_to:
+    reject_if_restricted_to:   # remote roles tied to these places are dropped (not open to someone in India)
     - US
+    - USA
+    - United States
+    - Canada
+    - UK
+    - United Kingdom
+    - Europe
+    - EMEA
+    - LATAM
+    - Germany
+    - France
+    - Ireland
+    - Spain
+    - Mexico
+    - Brazil
+    - Australia
   abroad:
     countries: []
     require_visa_sponsorship: true
@@ -101,7 +116,29 @@ boards:
   greenhouse:
   - anthropic
   - databricks
-  lever: []
+  - twilio
+  - airbnb
+  - gitlab
+  - samsara
+  - coinbase
+  - zscaler
+  - rubrik
+  - toast
+  - reddit
+  - pinterest
+  - instacart
+  - stripe
+  - mongodb
+  - datadog
+  - elastic
+  - groww
+  - observeai
+  lever:
+  - meesho
+  - cred
+  - zeta
+  - paytm
+  - mindtickle
   remotive:
     queries:
     - ai engineer

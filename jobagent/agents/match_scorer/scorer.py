@@ -13,6 +13,23 @@ Score 0-100 (90+ = close to ideal match, 50 = partial, below 30 = different kind
 """
 
 
+# JD wording -> other ways the same skill shows up in a resume. Conservative: only true equivalents.
+SYNONYMS = {
+    "llm": ["generative ai", "genai", "large language model", "gpt", "llms"],
+    "agents": ["agentic", "agent"],
+    "embeddings": ["embedding", "vector search"],
+    "vector database": ["vector db", "vector dbs", "chromadb", "faiss", "pinecone", "weaviate", "pgvector"],
+    "evaluation": ["evals", "eval", "evaluated"],
+    "fine-tuning": ["fine tuning", "finetuning", "llm fine-tuning"],
+    "prompt engineering": ["prompt-engineering", "prompting"],
+    "nlp": ["natural language", "natural-language"],
+    "mlops": ["mlflow", "ml pipelines"],
+    "transformers": ["bert", "huggingface", "hugging face"],
+    "elasticsearch": ["bm25", "opensearch"],
+    "gemini": ["gemini"],
+}
+
+
 def _norm(s: str) -> str:
     return s.lower().replace("-", " ").replace("_", " ").strip()
 
@@ -25,10 +42,13 @@ class MatchScorer:
         self.fact_skills = {_norm(s) for f in fact_bank.values() for s in f.get("skills", [])}
 
     def _has(self, skill: str) -> bool:
-        if _norm(skill) in self.fact_skills:
-            return True
-        pat = kw_pattern(skill)
-        return any(pat.search(f["text"]) for f in self.bank.values())
+        for term in [skill, *SYNONYMS.get(_norm(skill), [])]:
+            if _norm(term) in self.fact_skills:
+                return True
+            pat = kw_pattern(term)
+            if any(pat.search(f["text"]) for f in self.bank.values()):
+                return True
+        return False
 
     def _coverage(self, wanted: list[str], label: str, reasons: list[str]) -> float:
         if not wanted:
